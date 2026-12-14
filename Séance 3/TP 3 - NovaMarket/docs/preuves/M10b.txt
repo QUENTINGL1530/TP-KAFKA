@@ -1,0 +1,19 @@
+Lignes SQL = 5
+evt-1 partition=0 offset=0 doublon ignoré; SQL validé
+Offset suivant validé=1
+evt-2 partition=0 offset=1 doublon ignoré; SQL validé
+Offset suivant validé=2
+evt-3 partition=0 offset=2 doublon ignoré; SQL validé
+Offset suivant validé=3
+evt-4 partition=0 offset=3 doublon ignoré; SQL validé
+Offset suivant validé=4
+evt-5 partition=0 offset=4 doublon ignoré; SQL validé
+Offset suivant validé=5
+Lignes SQL = 5
+Publié ord-4 partition=0 offset=5
+Publié ord-5 partition=0 offset=6
+evt-4 partition=0 offset=5 doublon ignoré; SQL validé
+Offset suivant validé=6
+evt-5 partition=0 offset=6 doublon ignoré; SQL validé
+Offset suivant validé=7
+Lignes SQL = 5

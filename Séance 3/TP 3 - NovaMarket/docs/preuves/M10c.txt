@@ -1,0 +1,15 @@
+Lignes SQL = 5
+Publié ord-6 partition=0 offset=7
+evt-6 partition=0 offset=7 inséré; SQL validé
+Code de sortie = 86
+Lignes SQL = 6
+GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
+nova-s3 nova.orders 0 7 8 1
+evt-6 partition=0 offset=7 doublon ignoré; SQL validé
+Offset suivant validé=8
+Lignes SQL = 6
+ occurrences_evt6 
+------------------
+                1
+(1 row)
+

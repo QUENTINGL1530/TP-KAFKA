@@ -1,0 +1,5 @@
+Partition:1	Offset:0	{"message": "alpha"}
+Partition:1	Offset:1	{"message": "beta"}
+Partition:0	Offset:0	{"message":"terminal-1"}
+Partition:0	Offset:1	{"message":"terminal-2"}
+Partition:2	Offset:0	{"message": "gamma"}

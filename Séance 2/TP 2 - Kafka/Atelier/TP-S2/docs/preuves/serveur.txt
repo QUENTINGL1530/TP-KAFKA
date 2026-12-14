@@ -1,0 +1,6 @@
+[2026-12-14 13:14:25,381] INFO [KafkaRaftServer nodeId=1] Kafka Server started (kafka.server.KafkaRaftServer)
+[2026-12-14 13:15:39,996] INFO App info kafka.server for 1 unregistered (org.apache.kafka.common.utils.internals.AppInfoParser)
+[2026-12-14 13:15:39,996] INFO App info kafka.server for 1 unregistered (org.apache.kafka.common.utils.internals.AppInfoParser)
+[2026-12-14 13:15:40,966] INFO [KafkaRaftServer nodeId=1] Kafka Server started (kafka.server.KafkaRaftServer)
+[2026-12-14 13:15:46,811] INFO App info kafka.server for 1 unregistered (org.apache.kafka.common.utils.internals.AppInfoParser)
+[2026-12-14 13:15:46,811] INFO App info kafka.server for 1 unregistered (org.apache.kafka.common.utils.internals.AppInfoParser)

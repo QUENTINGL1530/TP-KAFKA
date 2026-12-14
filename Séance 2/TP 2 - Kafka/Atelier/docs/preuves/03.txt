@@ -1,0 +1,17 @@
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+java    66145 quentin.gl  144u  IPv6 0xc9989a4ac88f9064      0t0  TCP 127.0.0.1:9093 (LISTEN)
+java    66145 quentin.gl  190u  IPv6 0xce57383a1b83fc11      0t0  TCP 127.0.0.1:9092 (LISTEN)
+ClusterId:              QyYkhtqSSNmLaG54x0RHHg
+LeaderId:               1
+LeaderEpoch:            1
+HighWatermark:          19
+MaxFollowerLag:         0
+MaxFollowerLagTimeMs:   0
+CurrentVoters:          [{"id": 1, "directoryId": "ytePReuVS5q6ReXBE781bA", "endpoints": ["CONTROLLER://127.0.0.1:9093"]}]
+CurrentObservers:       []
+WARNING: Due to limitations in metric names, topics with a period ('.') or underscore ('_') could collide. To avoid issues it is best to use either, but not both.
+Created topic s2.demo.
+Topic: s2.demo	TopicId: eXd2PFLKTX2LL3Rob_OnLw	PartitionCount: 3	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: s2.demo	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: s2.demo	Partition: 1	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+	Topic: s2.demo	Partition: 2	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 

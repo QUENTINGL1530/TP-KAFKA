@@ -1,0 +1,10 @@
+WARNING: Due to limitations in metric names, topics with a period ('.') or underscore ('_') could collide. To avoid issues it is best to use either, but not both.
+Created topic nova.orders.
+Topic: nova.orders	TopicId: bde2SH6ZRkyRK9pzg6t4XQ	PartitionCount: 1	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: nova.orders	Partition: 0	Leader: 1	Replicas: 1	Isr: 1	Elr: 	LastKnownElr: 
+HTTP/1.0 200 OK
+HTTP/1.0 404 Not Found
+%4|1797254020.323|GETPID|rdkafka#producer-1| [thrd:main]: Failed to acquire idempotence PID from broker 127.0.0.1:9092/1: Broker: Coordinator load in progress: retrying
+Publié ord-1 partition=0 offset=0
+Publié ord-2 partition=0 offset=1
+Publié ord-3 partition=0 offset=2

@@ -1,0 +1,4 @@
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+java    66145 quentin.gl  190u  IPv6 0xce57383a1b83fc11      0t0  TCP 127.0.0.1:9092 (LISTEN)
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+java    66145 quentin.gl  144u  IPv6 0xc9989a4ac88f9064      0t0  TCP 127.0.0.1:9093 (LISTEN)

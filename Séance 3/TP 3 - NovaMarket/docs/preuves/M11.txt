@@ -1,0 +1,17 @@
+Lignes SQL = 6
+ event_id | order_id | total_cents | currency 
+----------+----------+-------------+----------
+ evt-1    | ord-1    |        1390 | EUR
+ evt-2    | ord-2    |        1490 | EUR
+ evt-3    | ord-3    |        1590 | EUR
+ evt-4    | ord-4    |        1690 | EUR
+ evt-5    | ord-5    |        1790 | EUR
+ evt-6    | ord-6    |        1890 | EUR
+(6 rows)
+
+GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
+nova-s3 nova.orders 0 8 8 0
+COMMAND    PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+postgres 87307 quentin.gl    5u  IPv4 0xf7e79a5f8a337738      0t0  TCP 127.0.0.1:15432 (LISTEN)
+java     89652 quentin.gl  198u  IPv4 0x4d61fc9cb975aed9      0t0  TCP 127.0.0.1:9092 (LISTEN)
+Python   89653 quentin.gl    3u  IPv4 0xc7eed79a4e3d0388      0t0  TCP 127.0.0.1:8000 (LISTEN)

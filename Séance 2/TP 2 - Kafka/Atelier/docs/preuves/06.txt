@@ -1,0 +1,5 @@
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+s2-groupe-a     s2.demo         0          2               2               0               -               -               -
+s2-groupe-a     s2.demo         1          2               2               0               -               -               -
+s2-groupe-a     s2.demo         2          1               1               0               -               -               -

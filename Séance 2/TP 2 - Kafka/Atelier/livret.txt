@@ -1,0 +1,418 @@
+S2  |  Construire et comprendre Kafka
+COLLECTE ET INGESTION DE DONNÉES  ·  MASTÈRE 1 IA & DATA  ·  YNOV 2026–2027
+Lundi 14 décembre 2026  |  9 h–12 h  |  1 h de cours + 2 h de travaux dirigés
+Guide de travaux pratiques · Séance S2
+Situation professionnelle
+NovaMarket reçoit des événements (commandes, paiements, changements de stock). Plusieurs applications pourraient avoir besoin de les lire à des moments différents. Aujourd’hui, vous installez un broker Kafka sous Ubuntu ou WSL2, publiez des messages et vérifiez comment des consommateurs retrouvent leur progression. PostgreSQL et le pipeline métier seront ajoutés pendant S3.
+Résultats à obtenir
+□ Un broker Kafka natif fonctionnel, configuré en KRaft, sans Docker.
+□ Un topic s2.demo avec trois partitions ; des messages publiés et relus.
+□ Un environnement Python isolé et deux programmes de démonstration.
+□ Une observation explicable des partitions, des offsets et de deux consumer groups.
+□ Des preuves de fonctionnement et des paramètres documentés pour S3.
+Parcours et rythme de travail
+Mission
+Activité
+Repère indicatif
+M00
+Diagnostiquer le poste et les versions
+10–15 min
+M01
+Préparer le projet, choisir les ports
+10–15 min
+M02
+Installer/configurer Kafka KRaft
+25–35 min
+M03
+Démarrer, créer un topic, publier
+20–25 min
+M04
+Créer l’environnement Python, développer les clients
+35–45 min
+M05
+Observer groupes, offsets, persistance
+15–25 min
+Les durées sont indicatives. Parcours essentiel : M00 à M04 et première lecture M05 ; les variantes avancées sont facultatives. En cas de blocage, conservez la commande exécutée et son message d’erreur dans docs/S2.md. Ne supprimez jamais les données ou services d’un autre projet. Les questions « Comprendre et expliquer » font partie du parcours essentiel ; répondez au fil de l’eau dans docs/S2.md.
+Règles de réalisation
+• Travaillez dans le système de fichiers Linux (~/Projects), y compris sous WSL2 ; évitez /mnt/c pour le projet.
+• Après ouverture du dossier dans VS Code, ouvrez Terminal > New Terminal trois fois : T1 = broker Kafka (logs et démarrage), T2 = commandes d’administration Kafka (topic, vérifications), T3 = environnement virtuel et scripts Python. Gardez T1 ouvert pendant les manipulations.
+• Un texte entre <chevrons> désigne une valeur à adapter. Ne saisissez pas les chevrons.
+• Un port « libre » à un instant donné peut être occupé au démarrage : contrôlez de nouveau après lancement.
+• Ne relancez jamais le formatage KRaft sur un répertoire de données déjà initialisé.
+M00 — Vérifier l’environnement et les versions
+A. Vérifier les outils et relever les versions (avant toute installation)
+Sous Ubuntu : ouvrez un terminal. Sous Windows : ouvrez Ubuntu dans WSL2. Toutes les commandes du livret s’exécutent dans le terminal Linux, pas dans PowerShell. Commencez par les contrôles ci-dessous ; une commande absente peut afficher une erreur : notez-la, puis poursuivez le diagnostic.
+Terminal Ubuntu/WSL (avant l’ouverture de VS Code) — Exécutez le diagnostic :
+printf '=== OS ===\n'; cat /etc/os-release | head -6
+printf '=== WSL ===\n'; grep -i microsoft /proc/version || true
+printf '=== CPU / RAM / ESPACE ===\n'; uname -m; free -h; df -h "$HOME" | tail -1
+printf '=== LOGICIELS ===\n'; python3 --version; java -version 2>&1 | head -3
+printf '=== OUTILS ===\n'; for x in curl tar sha512sum ss unzip; do command -v "$x" || echo "ABSENT: $x"; done
+printf '=== PGR ===\n'; psql --version 2>/dev/null || true
+Conservez les versions observées et la liste des outils absents. Vous reporterez ces informations dans docs/S2.md après la création du dossier en M01.
+Si des outils indispensables sont absents, installez uniquement les paquets correspondants après avoir vérifié leur absence. Par exemple, les commandes ci-dessous servent à installer les dépendances de base manquantes :
+sudo apt-get update
+sudo apt-get install python3 python3-venv curl iproute2 ca-certificates tar coreutils
+Si python3 est déjà présent mais que « python3 -m venv » échoue, installez le paquet venv correspondant à cette version ; ne réinstallez pas Python inutilement. Si « apt » ne propose pas une version Python compatible, consultez la documentation officielle de votre distribution et la liste des versions supportées, puis choisissez une installation isolée.
+Vérifiez immédiatement les outils installés :
+python3 --version; curl --version | head -1; command -v ss; command -v tar; command -v sha512sum
+Une installation avec sudo peut demander le mot de passe de votre session Linux. Ne désinstallez pas de composants existants et ne changez pas les versions utilisées par d’autres projets.
+B. Installer uniquement les outils manquants
+Composant
+Règle pour le TD
+Statut
+Python
+3.11, 3.12, 3.13 ou 3.14 sur Linux x86-64 ; garder la version déjà présente.
+Python 3.11–3.14 : bibliothèques disponibles sur PyPI pour Linux x86-64.
+Java (serveur Kafka 4.4)
+17 au minimum ; 17, 21 et 25 officiellement pris en charge.
+Vérifiez la version active avec java -version.
+Kafka
+Kafka 4.4.0, mode KRaft.
+Utilisez Kafka 4.4.0 pour reproduire les commandes du livret.
+PostgreSQL
+Pas nécessaire en S2 ; en S3, utiliser une version majeure prise en charge et isoler la base.
+PostgreSQL sera abordé en S3 ; contrôlez la version installée.
+confluent-kafka
+2.16.2, fourni en roues pour Python 3.11–3.14 x86-64.
+Vérifiez l’installation dans votre environnement Python virtuel.
+Pour Python, utilisez une version compatible de la série 3.11 à 3.14. Si aucune de ces versions n’est présente, installez la version compatible la plus récente proposée par votre distribution ou par une source officielle ; ne supposez pas que toute nouvelle version majeure convient. Pour Java, Kafka 4.4 nécessite Java 17 minimum : privilégiez la version LTS compatible la plus récente disponible (par exemple 21 ou 25), sans supprimer les autres versions. PostgreSQL sera installé et vérifié en S3.
+C. Vérifier Java et sélectionner une version compatible
+Ne modifiez pas Java sans vérifier les installations existantes. Vérifiez le Java réellement sélectionné :
+command -v java
+readlink -f "$(command -v java)" 2>/dev/null || true
+java -version 2>&1 | head -3
+apt-cache policy openjdk-17-jre-headless openjdk-21-jre-headless openjdk-25-jre-headless
+Si Java est absent ou inférieur à 17, installez une version LTS compatible et disponible dans les dépôts de votre distribution. Exemple pour Java 21 lorsque ce paquet est proposé :
+sudo apt-get update
+sudo apt-get install openjdk-21-jre-headless
+java -version
+Si plusieurs JDK sont installés, identifiez celui réellement utilisé. Pour un choix ponctuel, JAVA_HOME peut être défini vers le JDK souhaité, sans supprimer les autres versions. Ne tentez pas de forcer Kafka 4.4 avec Java 11.
+Pour afficher les installations Java disponibles sur Ubuntu :
+sudo update-alternatives --list java
+Pour utiliser temporairement un Java choisi sans changer la version système, remplacez <CHEMIN_JAVA> par le chemin d’exécutable affiché (par exemple /usr/lib/jvm/java-21-openjdk-amd64/bin/java) :
+export JAVA_HOME="$(dirname "$(dirname "<CHEMIN_JAVA>")")"
+export PATH="$JAVA_HOME/bin:$PATH"
+printf "JAVA_HOME=%s\n" "$JAVA_HOME"; "$JAVA_HOME/bin/java" -version; java -version
+Si plusieurs versions coexistent, effectuez cette sélection dans T1 avant de lancer Kafka. Évitez « sudo update-alternatives --config java » : cette commande modifie la sélection système et peut affecter d’autres projets.
+CONTRÔLE AVANT DE POURSUIVRE — Vous savez indiquer votre version Python, votre version Java et si Java satisfait l’exigence Kafka 4.4.
+M01 — Partir d’un dossier vide et choisir les ports
+Comprendre et expliquer — M00 — Prérequis
+Q01. Votre poste utilise-t-il Ubuntu natif ou WSL2 ? Quelle commande vous permet de le démontrer ?
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+A. Créer le projet
+Terminal T2 — Préparez le dossier du projet avant de l’ouvrir dans VS Code :
+mkdir -p ~/Projects/m1-ingestion
+cd ~/Projects/m1-ingestion
+mkdir -p infra examples docs .runtime
+pwd
+find . -maxdepth 2 -type d | sort
+Dans VS Code, créez aussi docs/S2.md. Ajoutez le titre « S2 — Journal de réalisation », puis trois rubriques : « Configuration et versions », « Observations et preuves », « Réponses Q01 à Q10 ». Vous le compléterez au fur et à mesure des missions.
+Dans VS Code : File > Open Folder (Fichier > Ouvrir un dossier), puis choisissez le dossier Linux /home/<votre_utilisateur>/Projects/m1-ingestion. Sous WSL2, ouvrez le dossier depuis une session VS Code connectée à WSL (indication « WSL: Ubuntu » en bas à gauche). Ouvrez T1, T2 et T3 depuis Terminal > New Terminal : chaque nouveau terminal doit démarrer dans le dossier du projet ; vérifiez avec pwd. Créez docs/S2.md et notez les observations de M00. Si le dossier existait déjà, vérifiez son contenu avant de poursuivre.
+IMPORTANT — N’activez pas encore d’environnement virtuel : il sera créé et activé en M04, juste avant le premier programme Python. Les commandes Java et Kafka des missions M01 à M03 n’ont pas besoin du .venv.
+B. Rechercher les ports occupés
+Par convention, notre Kafka proposera 9092 pour les clients et 9093 pour le contrôleur KRaft. PostgreSQL est habituellement sur 5432, mais il n’est pas utilisé ce matin. Nous prévoyons 15432 pour S3 et 8000 pour l’API.
+Terminal T2 — Vérifiez les ports, avant de générer la configuration :
+ss -ltnp '( sport = :9092 or sport = :9093 or sport = :5432 or sport = :15432 or sport = :8000 )'
+# Pour tester un candidat alternatif (exemple : 19092) :
+ss -ltnp 'sport = :19092' 
+Si un port est occupé, relevez l’adresse, le port et le PID lorsqu’il est visible. Identifiez le processus : ps -p <PID> -o user,pid,args. Ne l’arrêtez pas. Choisissez un port non privilégié (>1023), non occupé et cohérent : par exemple 19092 pour Kafka clients, 19093 pour KRaft, 15433 pour PostgreSQL et 18000 pour l’API. Ne réutilisez pas un port déjà affecté à un autre projet.
+C. Enregistrer vos choix dans un seul fichier
+Dans infra, créez ports.env et saisissez les quatre valeurs retenues. Exemple si les ports proposés sont libres :
+Dans VS Code, éditez infra/ports.env ; ne collez pas ces lignes dans le terminal :
+KAFKA_PORT=9092
+KRAFT_PORT=9093
+PG_PORT=15432
+API_PORT=8000
+Créez ensuite infra/env.sh (utilisé depuis la racine du projet) :
+Dans VS Code, éditez infra/env.sh ; les lignes suivantes constituent le contenu du fichier :
+set -a
+source infra/ports.env
+KAFKA_BOOTSTRAP="127.0.0.1:$KAFKA_PORT"
+set +a
+K="$PWD/.runtime/kafka_2.13-4.4.0/bin"
+PY="$PWD/.venv/bin/python"
+export KAFKA_HEAP_OPTS="-Xms256m -Xmx512m"
+Dans chacun des terminaux T1, T2 et T3, chargez le fichier infra/env.sh avant d’utiliser ses variables. Après chaque modification de infra/ports.env ou infra/env.sh, rechargez-le dans chacun des terminaux concernés :
+cd ~/Projects/m1-ingestion
+source infra/env.sh
+printf 'Kafka=%s ; KRaft=%s\n' "$KAFKA_PORT" "$KRAFT_PORT"
+La commande source agit uniquement dans le terminal où elle est exécutée. Elle ne modifie pas les paramètres d’un broker Kafka déjà démarré : un changement de port nécessite aussi de régénérer sa configuration et de redémarrer le service. Ne reformatez pas le stockage KRaft.
+CONTRÔLE AVANT DE POURSUIVRE — Les ports sont documentés et aucun composant d’un autre projet n’a été arrêté.
+M02 — Installer Kafka et comprendre sa configuration
+Comprendre et expliquer — M01 — Projet et ports
+Q02. Quel port avez-vous choisi pour les clients Kafka et pour le contrôleur KRaft ? Justifiez votre choix à partir du diagnostic des ports.
+Q03. À quoi servent infra/ports.env et infra/env.sh ? Pourquoi faut-il exécuter source infra/env.sh dans chacun des terminaux concernés ?
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+A. Télécharger et vérifier Kafka 4.4.0
+L’archive est téléchargée dans .runtime (répertoire local non destiné à être partagé). Vérifiez que curl, tar et sha512sum sont disponibles. Si Kafka 4.4.0 n’est plus sur le miroir principal, utilisez l’archive officielle Apache, avec le même nom de version.
+cd ~/Projects/m1-ingestion
+(
+  set -euo pipefail
+  cd .runtime
+  ARCHIVE=kafka_2.13-4.4.0.tgz
+  BASE=https://downloads.apache.org/kafka/4.4.0
+  curl -fSsLO "$BASE/$ARCHIVE"
+  curl -fSsLO "$BASE/$ARCHIVE.sha512"
+  SHA=$(cut -d: -f2- "$ARCHIVE.sha512" | tr -d '[:space:]')
+  printf '%s  %s\n' "$SHA" "$ARCHIVE" | sha512sum -c -
+  tar -xzf "$ARCHIVE"
+)
+ls .runtime/kafka_2.13-4.4.0/bin/kafka-topics.sh
+Résultat attendu : « kafka_2.13-4.4.0.tgz: OK » puis présence de kafka-topics.sh. Si le téléchargement retourne HTTP 404, remplacez BASE par https://archive.apache.org/dist/kafka/4.4.0 après avoir confirmé la version et l’empreinte sur le site Apache. Si la somme diffère : ne décompressez pas ; recommencez avec archive et empreinte de la même provenance.
+B. Créer le modèle de configuration KRaft
+Créez infra/kafka.properties.in. Les marques @BROKER@, @CONTROLLER@ et @ROOT@ seront remplacées automatiquement ; elles ne sont pas des valeurs Kafka :
+Dans VS Code, éditez infra/kafka.properties.in ; il s’agit du contenu du fichier, pas de commandes à exécuter :
+process.roles=broker,controller
+node.id=1
+controller.quorum.bootstrap.servers=127.0.0.1:@CONTROLLER@
+controller.listener.names=CONTROLLER
+listeners=PLAINTEXT://127.0.0.1:@BROKER@,CONTROLLER://127.0.0.1:@CONTROLLER@
+advertised.listeners=PLAINTEXT://127.0.0.1:@BROKER@
+inter.broker.listener.name=PLAINTEXT
+listener.security.protocol.map=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+log.dirs=@ROOT@/.runtime/kafka-data
+offsets.topic.replication.factor=1
+offsets.topic.num.partitions=3
+auto.create.topics.enable=false
+log.retention.hours=168
+À comprendre : process.roles indique un nœud broker + contrôleur ; listeners indique où le service écoute ; advertised.listeners indique aux clients l’adresse qu’ils doivent utiliser ; log.dirs est le dossier des données ; replication.factor=1 correspond à notre instance pédagogique unique. PLAINTEXT convient uniquement à cette démonstration en boucle locale, sans authentification ni chiffrement.
+C. Générer la configuration à partir des ports choisis
+Créez infra/render-kafka.py avec le code suivant :
+Dans VS Code, créez infra/render-kafka.py avec le code suivant (il s’agit de Python, pas de commandes shell) :
+import os
+from pathlib import Path
+
+template = Path("infra/kafka.properties.in").read_text()
+template = template.replace("@BROKER@", os.environ["KAFKA_PORT"])
+template = template.replace("@CONTROLLER@", os.environ["KRAFT_PORT"])
+template = template.replace("@ROOT@", str(Path.cwd()))
+Path(".runtime/kafka.properties").write_text(template)
+Exécutez depuis la racine :
+source infra/env.sh
+Terminal T2 — Générez la configuration Kafka (source infra/env.sh juste avant) :
+python3 infra/render-kafka.py
+cat .runtime/kafka.properties
+Vérifiez que les numéros de ports ont remplacé les marqueurs et que log.dirs pointe vers le dossier du projet. Si la commande échoue avec KeyError: KAFKA_PORT, exécutez source infra/env.sh dans ce terminal.
+D. Initialiser le stockage une seule fois
+source infra/env.sh
+Terminal T2 — Formatez le stockage KRaft une seule fois après le choix définitif des ports :
+CLUSTER_ID=$("$K/kafka-storage.sh" random-uuid)
+"$K/kafka-storage.sh" format --standalone -t "$CLUSTER_ID" -c .runtime/kafka.properties
+ls .runtime/kafka-data
+IMPORTANT — Choisissez et vérifiez KAFKA_PORT et KRAFT_PORT AVANT cette commande de formatage initial. Le port du contrôleur et la configuration du quorum doivent être cohérents dès l’initialisation. Si vous devez modifier ces paramètres après formatage, arrêtez-vous et demandez une procédure adaptée ; ne reformatez pas le dossier de données. KRaft conserve ses métadonnées et ses données sur disque.
+CONTRÔLE AVANT DE POURSUIVRE — Les ports et le chemin de stockage sont visibles dans kafka.properties ; le formatage s’est terminé sans erreur.
+M03 — Démarrer Kafka et publier dans un topic
+Comprendre et expliquer — M02 — Installation et configuration
+Q04. Quelle différence faites-vous entre télécharger Kafka, générer sa configuration et initialiser son stockage KRaft ?
+Q05. Quel est le rôle respectif du broker et du contrôleur KRaft dans votre configuration à un seul processus ?
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+A. Démarrer le processus
+Terminal T1 (gardez-le ouvert) :
+cd ~/Projects/m1-ingestion
+source infra/env.sh
+"$K/kafka-server-start.sh" .runtime/kafka.properties
+Attendez un message indiquant que le serveur a démarré. Ce terminal reste occupé : c’est normal, il affiche les logs du serveur. Pour l’arrêter proprement à la fin, utilisez Ctrl+C.
+Terminal T2 :
+cd ~/Projects/m1-ingestion
+source infra/env.sh
+ss -ltnp "( sport = :$KAFKA_PORT or sport = :$KRAFT_PORT )"
+"$K/kafka-metadata-quorum.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" describe --status
+Attendu : deux ports en écoute et un contrôleur/leader KRaft. Si la CLI signale une connexion refusée, relisez T1 et vérifiez les ports. Si le serveur démarre mais que le client ne se connecte pas, examinez advertised.listeners.
+B. Créer un topic à trois partitions
+Terminal T2 — Créez et inspectez le topic :
+"$K/kafka-topics.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" \
+  --create --topic s2.demo --partitions 3 --replication-factor 1
+"$K/kafka-topics.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" \
+  --describe --topic s2.demo
+Topic = catégorie d’événements. Partition = journal ordonné au sein d’un topic. Offset = position d’un message dans une partition. Deux partitions peuvent toutes deux avoir un message à l’offset 0. Le facteur de réplication 1 est logique avec un seul broker, mais ne permet pas de tolérer la perte du broker.
+C. Publier puis lire deux messages
+Terminal T2 — Publiez les deux messages, puis relisez-les :
+printf '{"message":"terminal-1"}\n{"message":"terminal-2"}\n' | \
+  "$K/kafka-console-producer.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" --topic s2.demo
+"$K/kafka-console-consumer.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" \
+  --topic s2.demo --from-beginning --max-messages 2 --timeout-ms 12000 \
+  --formatter-property print.partition=true --formatter-property print.offset=true
+Attendu : deux messages JSON, accompagnés de leur partition et de leur offset. Le client console qui lit depuis le début ne supprime pas les messages du topic.
+CONTRÔLE AVANT DE POURSUIVRE — Le broker répond, le topic possède trois partitions et vous avez retrouvé vos deux messages.
+M04 — Développer les clients Python dans le projet
+Comprendre et expliquer — M03 — Topics et messages
+Q06. Votre topic possède trois partitions. Les deux messages publiés se trouvent-ils forcément dans des partitions différentes ? Justifiez à partir des partitions et offsets observés.
+Q07. Après une lecture avec --from-beginning, pourquoi les messages restent-ils disponibles dans Kafka ?
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+A. Choisir la version Python déjà disponible
+Conservez une version Python compatible (3.11 à 3.14). Créez maintenant le .venv dans ~/Projects/m1-ingestion, et non dans / ou dans /mnt/c. Cette étape se réalise dans T3 ; T1 reste occupé par Kafka et T2 sert aux commandes Kafka.
+cd ~/Projects/m1-ingestion
+python3 --version
+Terminal T3 — Après avoir vérifié que vous êtes dans le dossier du projet :
+python3 -m venv .venv
+.venv/bin/python --version
+.venv/bin/python -m pip --version
+Dans T3, activez maintenant l’environnement virtuel avec la commande suivante. Le préfixe (.venv) peut apparaître dans l’invite de commandes ; vérifiez aussi le chemin de Python.
+source .venv/bin/activate
+which python; python --version
+Dans VS Code, ouvrez la palette de commandes (Ctrl+Shift+P), choisissez « Python: Select Interpreter » et sélectionnez ~/Projects/m1-ingestion/.venv/bin/python. Si cette commande n’apparaît pas, installez ou activez l’extension Python de VS Code. Ce choix configure l’éditeur ; il ne remplace pas l’activation du .venv dans T3.
+Si la création de .venv échoue parce que le module venv manque, installez le paquet de la version Python utilisée (par exemple python3-venv sous Ubuntu lorsque ce paquet correspond à votre interpréteur), puis relancez la commande depuis ~/Projects/m1-ingestion. Si pip manque dans .venv, vérifiez l’installation du paquet venv et recréez uniquement l’environnement incomplet. Pour utiliser un Python compatible déjà présent : command -v python3.12 ; python3.12 -m venv .venv.
+Créez requirements.txt à la racine :
+confluent-kafka==2.16.2
+Installez et contrôlez :
+ .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+.venv/bin/python -c "import confluent_kafka; print(confluent_kafka.version())"
+Si pip indique qu’aucune distribution compatible n’est trouvée, vérifiez l’architecture (uname -m), la version Python et l’accès à PyPI. Ne tentez pas une compilation improvisée pendant le TD. Sur Linux x86-64, des roues officielles sont publiées pour Python 3.11–3.14.
+B. Créer le producteur
+Dans examples, créez __init__.py (fichier vide), puis producer.py. Utilisez le code suivant :
+import json
+import os
+from confluent_kafka import Producer
+
+producer = Producer({
+    "bootstrap.servers": os.environ["KAFKA_BOOTSTRAP"],
+    "enable.idempotence": True,
+})
+
+delivery_failed = False  def delivery(error, message):     global delivery_failed
+    if error:
+        delivery_failed = True         print("ÉCHEC", error)
+    else:
+        print("ENVOYÉ", message.topic(), message.partition(), message.offset())
+
+for label in ["alpha", "beta", "gamma"]:
+    payload = json.dumps({"message": label}).encode("utf-8")
+    producer.produce("s2.demo", key=label.encode(), value=payload,
+                     on_delivery=delivery)
+    producer.poll(0)
+
+remaining = producer.flush(10)
+if remaining or delivery_failed:
+    raise RuntimeError(f"Publication non validée : restant={remaining}, erreur_livraison={delivery_failed}")
+À comprendre : bootstrap.servers désigne le premier contact Kafka ; key aide Kafka à choisir la partition ; value transporte le JSON ; poll/flush permettent d’exécuter les callbacks de confirmation. enable.idempotence protège les retries de ce producteur, pas les insertions SQL de S3.
+Terminal T3 — L’environnement .venv doit être actif ; rechargez aussi les paramètres du projet :
+cd ~/Projects/m1-ingestion
+source infra/env.sh
+"$PY" -m examples.producer
+Attendu : trois lignes « ENVOYÉ » et aucune ligne « ÉCHEC ». Une erreur signalée par le callback provoque désormais un échec du script, même si flush() retourne zéro. Si le script échoue, vérifiez l’adresse du broker et les logs de T1 avant de poursuivre.
+C. Créer le consommateur
+Dans examples, créez consumer.py :
+import json
+import os
+import time
+from confluent_kafka import Consumer, KafkaException
+
+consumer = Consumer({
+    "bootstrap.servers": os.environ["KAFKA_BOOTSTRAP"],
+    "group.id": os.environ.get("GROUP_ID", "s2-groupe-a"),
+    "auto.offset.reset": "earliest",
+    "enable.auto.commit": False,
+})
+consumer.subscribe(["s2.demo"])
+deadline = time.monotonic() + int(os.environ.get("CONSUMER_WAIT_SECONDS", "20"))
+count = 0
+try:
+    while time.monotonic() < deadline:
+        msg = consumer.poll(0.5)
+        if msg is None:
+            continue
+        if msg.error():
+            raise KafkaException(msg.error())
+        data = json.loads(msg.value())
+        print("LU", msg.partition(), msg.offset(), data)
+        consumer.commit(message=msg, asynchronous=False)
+        count += 1
+finally:
+    consumer.close()
+print("TOTAL", count)
+À comprendre : poll interroge le broker ; group.id identifie la progression du groupe ; earliest prend effet si le groupe ne possède pas de position valide ; commit enregistre la prochaine position à lire. Il ne faut pas confondre offset du message et offset validé (suivant).
+source infra/env.sh
+Terminal T3 — Lancez ces trois lectures successivement (attendez la fin de chaque exécution) :
+GROUP_ID=s2-groupe-a "$PY" -m examples.consumer
+GROUP_ID=s2-groupe-a "$PY" -m examples.consumer
+GROUP_ID=s2-groupe-b "$PY" -m examples.consumer
+Si le premier passage affiche TOTAL 0 ou un total partiel, allongez l’attente :
+CONSUMER_WAIT_SECONDS=40 GROUP_ID=s2-essai-a "$PY" -m examples.consumer
+CONSUMER_WAIT_SECONDS=40 GROUP_ID=s2-essai-a "$PY" -m examples.consumer
+CONSUMER_WAIT_SECONDS=40 GROUP_ID=s2-essai-b "$PY" -m examples.consumer
+Ces noms de groupe doivent être nouveaux pour votre environnement. Un groupe déjà utilisé conserve sa progression validée : recommencer avec ce même nom ne rejoue pas automatiquement les messages. Si TOTAL reste à zéro, vérifiez le topic, le broker, les logs et la valeur de auto.offset.reset.
+Résultat attendu : **5 → 0 → 5** (premier passage du groupe A, deuxième passage du même groupe A, puis lecture du nouveau groupe B), UNIQUEMENT si le topic contient exactement deux messages terminal et trois messages Python, si les groupes A et B sont neufs et si chaque première lecture va jusqu’au bout. Si vous avez publié d’autres événements, adaptez les comptes. Le temps de lecture par défaut est 20 secondes ; il est ajustable.
+CONTRÔLE AVANT DE POURSUIVRE — Vous pouvez expliquer pourquoi le même groupe ne relit pas les mêmes messages, mais un groupe inédit peut les lire.
+M05 — Observer les groupes, les offsets et l’arrêt du broker
+Comprendre et expliquer — M04 — Clients Python et groupes
+Q08. Avant de lancer les trois lectures, prévoyez les nombres de messages reçus par les groupes A, A puis B. Comparez ensuite votre prévision aux résultats observés.
+Q09. Expliquez le résultat 5 → 0 → 5 en indiquant le rôle du group.id, des offsets validés et de auto.offset.reset=earliest. Si vous obtenez un autre résultat, expliquez pourquoi.
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+A. Inspecter le groupe
+source infra/env.sh
+Terminal T2 — Inspectez les offsets du groupe (rechargez env.sh si nécessaire) :
+"$K/kafka-consumer-groups.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" \
+  --describe --group s2-groupe-a
+Relevez TOPIC, PARTITION, CURRENT-OFFSET, LOG-END-OFFSET et LAG. LAG indique la différence entre la fin du journal et la progression validée du groupe, par partition. Une partition sans offset validé peut donner une valeur non numérique ou inconnue selon la CLI.
+B. Arrêter puis redémarrer Kafka (si le temps le permet)
+Procédure complète (terminez d’abord les expériences de groupes, puis utilisez les deux terminaux) :
+1. Dans T1 : appuyez sur Ctrl+C pour arrêter proprement Kafka. Attendez la fin des messages d’arrêt.
+2. Dans T2 : vérifiez que les ports Kafka ne sont plus en écoute :
+source infra/env.sh
+ss -ltnp "( sport = :$KAFKA_PORT or sport = :$KRAFT_PORT )"
+3. Dans T1 : relancez Kafka avec les commandes suivantes, sans reformater le stockage :
+cd ~/Projects/m1-ingestion
+source infra/env.sh
+"$K/kafka-server-start.sh" .runtime/kafka.properties
+4. Lorsque Kafka est opérationnel, dans T2 : relisez les deux messages du terminal depuis le début :
+"$K/kafka-console-consumer.sh" --bootstrap-server "$KAFKA_BOOTSTRAP" \
+  --topic s2.demo --from-beginning --max-messages 5 --timeout-ms 20000 \
+  --formatter-property print.partition=true --formatter-property print.offset=true
+Critère de réussite : les deux messages « terminal-1 » et « terminal-2 » réapparaissent sur les MÊMES partitions et aux MÊMES offsets qu’avant l’arrêt. D’autres messages du topic peuvent aussi être affichés. Si le topic contient exactement cinq événements, --max-messages 5 permet leur relecture ; si ce nombre a changé, adaptez-le.
+Ce test met en évidence la conservation des données sur disque. Il ne constitue pas un test de haute disponibilité : avec un seul broker, le service est indisponible pendant son arrêt.
+C. Questions de compréhension
+Comprendre et expliquer — M05 — Arrêt et reprise
+Q10. Après redémarrage du broker, comparez les partitions et offsets des messages terminal-1 et terminal-2 avec vos observations initiales. Qu’est-ce que cette expérience démontre et que ne démontre-t-elle pas ?
+À consigner dans docs/S2.md : répondez en 2 à 4 phrases en citant au moins une commande, une valeur ou un résultat réellement observé lorsque la question s’y prête.
+1. Quel composant exécute réellement le broker : une machine, un processus ou un topic ?
+2. Pourquoi le port 9093 ne doit-il pas être confondu avec le port client 9092 ?
+3. Un même offset peut-il apparaître dans deux partitions différentes ? Pourquoi ?
+4. Pourquoi le groupe B peut-il lire des événements déjà traités par le groupe A ?
+5. Que se passe-t-il si un consommateur s’arrête alors que de nouveaux messages sont publiés ?
+6. Qu’est-ce que Kafka garantit ici, et qu’est-ce qu’il ne garantit pas encore pour PostgreSQL ?
+D. Traces à conserver
+□ docs/S2.md : environnement, versions, ports, preuves observées et réponses Q01 à Q10.
+□ Capture ou extrait du statut KRaft et de la description du topic.
+□ Sortie d’envoi de trois événements depuis Python.
+□ Comparaison des lectures groupes A et B.
+□ Explication écrite d’une différence observée entre deux partitions ou groupes.
+Annexe A — Dépannage minimal (sans effacer le projet)
+Symptôme
+Vérifications utiles
+Action prudente
+java: command not found / Java 11
+java -version ; command -v java
+Sélectionner Java 17/21/25 ; faire valider l’installation.
+Address already in use
+ss -ltnp ; ports.env
+Avant le premier formatage KRaft : choisir des ports libres, modifier ports.env, régénérer kafka.properties, puis initialiser. Si KRaft a déjà été formaté : ne pas reformater ; diagnostiquer et demander au responsable du poste la procédure de changement de port adaptée au quorum.
+Kafka démarre mais Python échoue
+T1 logs ; advertised.listeners ; KAFKA_BOOTSTRAP
+Vérifier même adresse/port dans les deux terminaux.
+KeyError: KAFKA_PORT
+env | grep KAFKA_PORT
+source infra/env.sh dans le terminal concerné.
+No module named confluent_kafka
+"$PY" -m pip show confluent-kafka
+Vérifier le bon interpréteur et l’installation dans .venv.
+Deuxième lecture différente de zéro
+Group ID ; offsets précédemment validés ; nouveaux messages
+Vérifier que le premier groupe a lu tous les événements, puis relancer avec CONSUMER_WAIT_SECONDS=40 et de nouveaux noms de groupe pour reproduire 5 → 0 → 5.
+Timeout au lancement
+Logs serveur ; port ; délai de démarrage
+Vérifier que Kafka est prêt avant la CLI.
+Annexe B — Préparer S3 et arrêter proprement
+À la fin de S2, conservez .runtime/kafka-data (stockage), les configurations, le code Python et docs/S2.md. S3 réutilisera ce même projet et ajoutera PostgreSQL ainsi qu’une API REST native.
+Arrêtez le broker dans T1 avec Ctrl+C. Contrôlez les ports :
+source infra/env.sh
+ss -ltnp "( sport = :$KAFKA_PORT or sport = :$KRAFT_PORT )"
+Ne supprimez pas .runtime/kafka-data ni .venv. Si vous devez reprendre S2, redémarrez simplement le broker avec la configuration existante.
+Annexe C — Références et limites de compatibilité
+• Apache Kafka 4.4 — Java : https://kafka.apache.org/44/operations/java-version/
+• Apache Kafka 4.4 — Quickstart : https://kafka.apache.org/44/getting-started/quickstart/
+• Apache Kafka — Téléchargements : https://kafka.apache.org/downloads/
+• Confluent Kafka Python 2.16.2 — distributions : https://pypi.org/project/confluent-kafka/2.16.2/
+• PostgreSQL — Versions prises en charge : https://www.postgresql.org/support/versioning/
+• Psycopg 3.3.10 — distributions (pour S3) : https://pypi.org/project/psycopg/3.3.10/
+Ce livret utilise une installation native de Kafka sous Ubuntu ou WSL2. Conservez vos configurations, scripts et observations pour poursuivre le projet en S3.

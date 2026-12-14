@@ -1,0 +1,6 @@
+Dumping /Users/quentin.gl/Documents/Codex/2026-12-14/new-chat-2/s3/.runtime/kafka-data/nova.orders-0/00000000000000000000.log
+Log starting offset: 0
+baseOffset: 0 lastOffset: 2 count: 3 baseSequence: 0 lastSequence: 2 producerId: 1000 producerEpoch: 0 partitionLeaderEpoch: 0 isTransactional: false isControl: false deleteHorizonMs: OptionalLong.empty position: 0 CreateTime: 1797254019810 size: 424 magic: 2 compresscodec: none crc: 4045123522 isvalid: true
+| offset: 0 CreateTime: 1797254019810 keySize: 5 valueSize: 107 sequence: 0 headerKeys: [] key: ord-1 payload: {"event_id": "evt-1", "order_id": "ord-1", "type": "order.created", "total_cents": 1390, "currency": "EUR"}
+| offset: 1 CreateTime: 1797254019810 keySize: 5 valueSize: 107 sequence: 1 headerKeys: [] key: ord-2 payload: {"event_id": "evt-2", "order_id": "ord-2", "type": "order.created", "total_cents": 1490, "currency": "EUR"}
+| offset: 2 CreateTime: 1797254019810 keySize: 5 valueSize: 107 sequence: 2 headerKeys: [] key: ord-3 payload: {"event_id": "evt-3", "order_id": "ord-3", "type": "order.created", "total_cents": 1590, "currency": "EUR"}

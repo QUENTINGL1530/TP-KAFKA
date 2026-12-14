@@ -1,0 +1,16 @@
+GROUP_ID=s2-groupe-a
+LU 2 0 {'message': 'gamma'}
+LU 1 0 {'message': 'alpha'}
+LU 1 1 {'message': 'beta'}
+LU 0 0 {'message': 'terminal-1'}
+LU 0 1 {'message': 'terminal-2'}
+TOTAL 5
+GROUP_ID=s2-groupe-a
+TOTAL 0
+GROUP_ID=s2-groupe-b
+LU 2 0 {'message': 'gamma'}
+LU 1 0 {'message': 'alpha'}
+LU 1 1 {'message': 'beta'}
+LU 0 0 {'message': 'terminal-1'}
+LU 0 1 {'message': 'terminal-2'}
+TOTAL 5

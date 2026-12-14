@@ -1,0 +1,6 @@
+Partition:0	Offset:0	{"message":"terminal-1"}
+Partition:0	Offset:1	{"message":"terminal-2"}
+2.16.2
+ENVOYÉ s2.demo 1 0
+ENVOYÉ s2.demo 1 1
+ENVOYÉ s2.demo 2 0

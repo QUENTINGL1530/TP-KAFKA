@@ -1,0 +1,17 @@
+Lignes SQL = 0
+evt-1 partition=0 offset=0 inséré; SQL validé
+Offset suivant validé=1
+evt-2 partition=0 offset=1 inséré; SQL validé
+Offset suivant validé=2
+evt-3 partition=0 offset=2 inséré; SQL validé
+Offset suivant validé=3
+ event_id | order_id | total_cents | currency 
+----------+----------+-------------+----------
+ evt-1    | ord-1    |        1390 | EUR
+ evt-2    | ord-2    |        1490 | EUR
+ evt-3    | ord-3    |        1590 | EUR
+(3 rows)
+
+Lignes SQL = 3
+GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
+nova-s3 nova.orders 0 3 3 0

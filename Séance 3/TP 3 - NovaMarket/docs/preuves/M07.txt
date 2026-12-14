@@ -1,0 +1,25 @@
+/Users/quentin.gl/Documents/Codex/2026-12-14/new-chat-2/s3/.runtime/pg-socket:15432 - accepting connections
+CREATE ROLE
+CREATE DATABASE
+REVOKE
+GRANT
+CREATE TABLE
+GRANT
+ current_user | current_database | inet_server_port 
+--------------+------------------+------------------
+ nova_app     | novamarket       |            15432
+(1 row)
+
+BEGIN
+INSERT 0 1
+ event_id | order_id | total_cents | currency 
+----------+----------+-------------+----------
+ test-sql | ord-test |         100 | EUR
+(1 row)
+
+ROLLBACK
+ count 
+-------
+     0
+(1 row)
+

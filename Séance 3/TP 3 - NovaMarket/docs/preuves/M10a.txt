@@ -1,0 +1,11 @@
+Lignes SQL = 3
+Publié ord-4 partition=0 offset=3
+Publié ord-5 partition=0 offset=4
+Lignes SQL = 3
+GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG
+nova-s3 nova.orders 0 3 5 2
+evt-4 partition=0 offset=3 inséré; SQL validé
+Offset suivant validé=4
+evt-5 partition=0 offset=4 inséré; SQL validé
+Offset suivant validé=5
+Lignes SQL = 5

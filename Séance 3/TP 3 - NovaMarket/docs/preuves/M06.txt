@@ -1,0 +1,2 @@
+pg_ctl: server is running (PID: 87307)
+/Library/PostgreSQL/19/bin/postgres "-D" "/Users/quentin.gl/Documents/Codex/2026-12-14/new-chat-2/s3/.runtime/pg-data" "-h" "127.0.0.1" "-p" "15432" "-k" "/Users/quentin.gl/Documents/Codex/2026-12-14/new-chat-2/s3/.runtime/pg-socket"
